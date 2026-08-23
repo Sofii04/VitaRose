@@ -73,7 +73,12 @@ fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** Tarjeta compartida por Home y Favoritos para evitar duplicar la presentación. */
 @Composable
-fun RecipeCard(recipe: RecipeUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RecipeCard(
+    recipe: RecipeUiModel,
+    onClick: () -> Unit,
+    onFavoriteClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = CardShape,
@@ -94,7 +99,11 @@ fun RecipeCard(recipe: RecipeUiModel, onClick: () -> Unit, modifier: Modifier = 
                 Text(recipe.type.label, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
             }
             Box(
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(onClick = onFavoriteClick),
                 contentAlignment = Alignment.Center
             ) { Text(if (recipe.isFavorite) "♥" else "♡", color = MaterialTheme.colorScheme.primary) }
         }

@@ -9,6 +9,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.example.vitarose.data.preferences.VitaRosePreferences
 import com.example.vitarose.data.repository.PreferencesRepository
+import com.example.vitarose.data.local.VitaRoseDatabase
+import com.example.vitarose.data.repository.FavoritesRepository
+import com.example.vitarose.ui.favorites.FavoritesViewModel
 import com.example.vitarose.ui.navigation.VitaRoseApp
 import com.example.vitarose.ui.settings.SettingsViewModel
 import com.example.vitarose.ui.theme.VitaRoseTheme
@@ -19,6 +22,11 @@ class MainActivity : ComponentActivity() {
             PreferencesRepository(VitaRosePreferences(applicationContext))
         )
     }
+    private val favoritesViewModel: FavoritesViewModel by viewModels {
+        FavoritesViewModel.Factory(
+            FavoritesRepository(VitaRoseDatabase.getInstance(applicationContext))
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,7 +35,11 @@ class MainActivity : ComponentActivity() {
             // StateFlow recompone la raíz cuando DataStore emite una preferencia nueva.
             val preferences by settingsViewModel.preferences.collectAsState()
             VitaRoseTheme(darkTheme = preferences.darkMode) {
-                VitaRoseApp(preferences = preferences, settingsViewModel = settingsViewModel)
+                VitaRoseApp(
+                    preferences = preferences,
+                    settingsViewModel = settingsViewModel,
+                    favoritesViewModel = favoritesViewModel
+                )
             }
         }
     }

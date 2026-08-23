@@ -24,13 +24,16 @@ import com.example.vitarose.ui.components.VitaRoseSearchBar
 import com.example.vitarose.ui.components.VitaRoseTopBar
 import com.example.vitarose.ui.model.MockRecipes
 import com.example.vitarose.ui.model.RecipeType
+import com.example.vitarose.ui.model.RecipeUiModel
 import com.example.vitarose.data.preferences.ContentSection
 
 /** Pantalla principal que filtra datos mock mediante estado local preservable. */
 @Composable
 fun HomeScreen(
     initialSection: ContentSection,
+    favoriteIds: Set<String>,
     onSectionSelected: (ContentSection) -> Unit,
+    onFavoriteClick: (RecipeUiModel) -> Unit,
     onRecipeClick: (String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -74,7 +77,14 @@ fun HomeScreen(
                 }
             }
             item { Text("Selección para ti", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
-            items(recipes, key = { it.id }) { recipe -> RecipeCard(recipe, onClick = { onRecipeClick(recipe.id) }) }
+            items(recipes, key = { it.id }) { recipe ->
+                val displayedRecipe = recipe.copy(isFavorite = recipe.id in favoriteIds)
+                RecipeCard(
+                    recipe = displayedRecipe,
+                    onClick = { onRecipeClick(recipe.id) },
+                    onFavoriteClick = { onFavoriteClick(displayedRecipe) }
+                )
+            }
         }
     }
 }

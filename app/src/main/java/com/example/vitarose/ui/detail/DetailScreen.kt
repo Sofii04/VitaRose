@@ -25,7 +25,12 @@ import com.example.vitarose.ui.theme.ButtonShape
 
 /** Detalle temporal desacoplado de red y persistencia; recibe el modelo resuelto por navegación. */
 @Composable
-fun DetailScreen(recipe: RecipeUiModel, onBack: () -> Unit, onTakePhoto: () -> Unit = {}) {
+fun DetailScreen(
+    recipe: RecipeUiModel,
+    onBack: () -> Unit,
+    onFavoriteClick: () -> Unit,
+    onTakePhoto: () -> Unit = {}
+) {
     Column(Modifier.fillMaxSize()) {
         VitaRoseTopBar(recipe.name, onBack = onBack)
         LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -44,7 +49,7 @@ fun DetailScreen(recipe: RecipeUiModel, onBack: () -> Unit, onTakePhoto: () -> U
             item { Text("Preparación", style = MaterialTheme.typography.titleLarge) }
             item { Text(recipe.instructions, style = MaterialTheme.typography.bodyLarge) }
             item {
-                OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth(), shape = ButtonShape) {
+                OutlinedButton(onClick = onFavoriteClick, modifier = Modifier.fillMaxWidth(), shape = ButtonShape) {
                     Text(if (recipe.isFavorite) "♥ En favoritos" else "♡ Agregar a favoritos")
                 }
             }

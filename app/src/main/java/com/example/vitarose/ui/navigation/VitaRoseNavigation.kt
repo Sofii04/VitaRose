@@ -8,6 +8,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -24,6 +25,7 @@ import com.example.vitarose.ui.model.MockRecipes
 import com.example.vitarose.ui.settings.SettingsScreen
 import com.example.vitarose.data.preferences.UserPreferences
 import com.example.vitarose.ui.settings.SettingsViewModel
+import com.example.vitarose.ui.favorites.FavoritesViewModel
 
 object Routes {
     const val HOME = "home"
@@ -46,8 +48,13 @@ private val bottomDestinations = listOf(
 fun VitaRoseApp(
     preferences: UserPreferences,
     settingsViewModel: SettingsViewModel,
+    favoritesViewModel: FavoritesViewModel,
     navController: NavHostController = rememberNavController()
 ) {
+    val allFavorites by favoritesViewModel.allFavorites.collectAsState()
+    val filteredFavorites by favoritesViewModel.favorites.collectAsState()
+    val selectedFilter by favoritesViewModel.selectedFilter.collectAsState()
+    val favoriteIds = allFavorites.mapTo(mutableSetOf()) { it.id }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = bottomDestinations.any { it.route == currentRoute }
@@ -84,11 +91,21 @@ fun VitaRoseApp(
                 }
                 HomeScreen(
                     initialSection = initialSection,
+                    favoriteIds = favoriteIds,
                     onSectionSelected = settingsViewModel::selectHomeSection,
+                    onFavoriteClick = favoritesViewModel::toggle,
                     onRecipeClick = { navController.navigate(Routes.detail(it)) }
                 )
             }
-            composable(Routes.FAVORITES) { FavoritesScreen { navController.navigate(Routes.detail(it)) } }
+            composable(Routes.FAVORITES) {
+                FavoritesScreen(
+                    favorites = filteredFavorites,
+                    selectedFilter = selectedFilter,
+                    onFilterChange = favoritesViewModel::setFilter,
+                    onRemoveFavorite = favoritesViewModel::remove,
+                    onRecipeClick = { navController.navigate(Routes.detail(it)) }
+                )
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     preferences = preferences,
@@ -101,8 +118,17 @@ fun VitaRoseApp(
                 route = Routes.DETAIL,
                 arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
             ) { entry ->
-                val recipe = MockRecipes.firstOrNull { it.id == entry.arguments?.getString("recipeId") }
-                if (recipe != null) DetailScreen(recipe = recipe, onBack = navController::popBackStack)
+                val recipeId = entry.arguments?.getString("recipeId")
+                val sourceRecipe = MockRecipes.firstOrNull { it.id == recipeId }
+                    ?: allFavorites.firstOrNull { it.id == recipeId }
+                val recipe = sourceRecipe?.copy(isFavorite = recipeId in favoriteIds)
+                if (recipe != null) {
+                    DetailScreen(
+                        recipe = recipe,
+                        onBack = navController::popBackStack,
+                        onFavoriteClick = { favoritesViewModel.toggle(recipe) }
+                    )
+                }
             }
         }
     }
