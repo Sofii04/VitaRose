@@ -15,6 +15,9 @@ import com.example.vitarose.ui.favorites.FavoritesViewModel
 import com.example.vitarose.ui.navigation.VitaRoseApp
 import com.example.vitarose.ui.settings.SettingsViewModel
 import com.example.vitarose.ui.theme.VitaRoseTheme
+import com.example.vitarose.data.remote.RetrofitProvider
+import com.example.vitarose.data.repository.MealRepository
+import com.example.vitarose.ui.home.HomeViewModel
 
 class MainActivity : ComponentActivity() {
     private val settingsViewModel: SettingsViewModel by viewModels {
@@ -27,6 +30,9 @@ class MainActivity : ComponentActivity() {
             FavoritesRepository(VitaRoseDatabase.getInstance(applicationContext))
         )
     }
+    private val homeViewModel: HomeViewModel by viewModels {
+        HomeViewModel.Factory(MealRepository(RetrofitProvider.mealApiService))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,7 +44,8 @@ class MainActivity : ComponentActivity() {
                 VitaRoseApp(
                     preferences = preferences,
                     settingsViewModel = settingsViewModel,
-                    favoritesViewModel = favoritesViewModel
+                    favoritesViewModel = favoritesViewModel,
+                    homeViewModel = homeViewModel
                 )
             }
         }

@@ -27,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import com.example.vitarose.ui.model.RecipeUiModel
 import com.example.vitarose.ui.theme.CardShape
 import com.example.vitarose.ui.theme.SearchFieldShape
@@ -48,14 +51,17 @@ fun VitaRoseTopBar(title: String, subtitle: String? = null, onBack: (() -> Unit)
 }
 
 @Composable
-fun VitaRoseSearchBar(query: String, onQueryChange: (String) -> Unit) {
+fun VitaRoseSearchBar(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
         placeholder = { Text("Buscar recetas y cócteles...") },
         leadingIcon = { Text("⌕", style = MaterialTheme.typography.titleLarge) },
+        trailingIcon = { Text("Buscar", modifier = Modifier.clickable(onClick = onSearch), color = MaterialTheme.colorScheme.primary) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
         shape = SearchFieldShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,

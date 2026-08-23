@@ -1,14 +1,19 @@
 package com.example.vitarose.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,8 +21,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.vitarose.data.preferences.ContentSection
 import com.example.vitarose.ui.components.CategoryChip
 import com.example.vitarose.ui.components.RecipeCard
 import com.example.vitarose.ui.components.VitaRoseSearchBar
@@ -25,28 +33,29 @@ import com.example.vitarose.ui.components.VitaRoseTopBar
 import com.example.vitarose.ui.model.MockRecipes
 import com.example.vitarose.ui.model.RecipeType
 import com.example.vitarose.ui.model.RecipeUiModel
-import com.example.vitarose.data.preferences.ContentSection
 
-/** Pantalla principal que filtra datos mock mediante estado local preservable. */
+private val mealCategories = listOf("Breakfast", "Chicken", "Seafood", "Vegetarian", "Dessert")
+
+/** Combina comidas remotas con cócteles mock sin mezclar responsabilidades de datos. */
 @Composable
 fun HomeScreen(
     initialSection: ContentSection,
+    mealState: MealUiState,
+    selectedMealCategory: String,
     favoriteIds: Set<String>,
+    onMealSearch: (String) -> Unit,
+    onMealCategorySelected: (String) -> Unit,
+    onRetryMeals: () -> Unit,
     onSectionSelected: (ContentSection) -> Unit,
     onFavoriteClick: (RecipeUiModel) -> Unit,
     onRecipeClick: (String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    // BOTH inicia en Comidas para conservar el diseño actual de dos tabs.
     var selectedType by rememberSaveable(initialSection) {
         mutableStateOf(if (initialSection == ContentSection.COCKTAILS) RecipeType.COCKTAIL else RecipeType.FOOD)
     }
-    var selectedCategory by rememberSaveable { mutableStateOf("Todas") }
-    val categories = listOf("Todas", "Saludable", "Desayuno", "Refrescante")
-    val recipes = MockRecipes.filter {
-        it.type == selectedType &&
-            (selectedCategory == "Todas" || it.category == selectedCategory) &&
-            it.name.contains(query, ignoreCase = true)
+    val cocktailMocks = MockRecipes.filter {
+        it.type == RecipeType.COCKTAIL && it.name.contains(query, ignoreCase = true)
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -55,35 +64,73 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item { VitaRoseSearchBar(query, onQueryChange = { query = it }) }
+            item {
+                VitaRoseSearchBar(
+                    query = query,
+                    onQueryChange = { query = it },
+                    onSearch = { if (selectedType == RecipeType.FOOD) onMealSearch(query) }
+                )
+            }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CategoryChip("Comidas", selectedType == RecipeType.FOOD) {
                         selectedType = RecipeType.FOOD
-                        selectedCategory = "Todas"
                         onSectionSelected(ContentSection.MEALS)
                     }
                     CategoryChip("Cócteles", selectedType == RecipeType.COCKTAIL) {
                         selectedType = RecipeType.COCKTAIL
-                        selectedCategory = "Todas"
                         onSectionSelected(ContentSection.COCKTAILS)
                     }
                 }
             }
-            item { Text("Categorías", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp)) }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    categories.forEach { category -> CategoryChip(category, selectedCategory == category) { selectedCategory = category } }
+            if (selectedType == RecipeType.FOOD) {
+                item { Text("Categorías", style = MaterialTheme.typography.titleLarge) }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(mealCategories) { category ->
+                            CategoryChip(category, selectedMealCategory == category) {
+                                query = ""
+                                onMealCategorySelected(category)
+                            }
+                        }
+                    }
                 }
-            }
-            item { Text("Selección para ti", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
-            items(recipes, key = { it.id }) { recipe ->
-                val displayedRecipe = recipe.copy(isFavorite = recipe.id in favoriteIds)
-                RecipeCard(
-                    recipe = displayedRecipe,
-                    onClick = { onRecipeClick(recipe.id) },
-                    onFavoriteClick = { onFavoriteClick(displayedRecipe) }
-                )
+                item { Text("Recetas para ti", style = MaterialTheme.typography.titleLarge) }
+                when (mealState) {
+                    MealUiState.Loading -> item {
+                        Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    is MealUiState.Error -> item {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 30.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(mealState.message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = onRetryMeals) { Text("Reintentar") }
+                        }
+                    }
+                    is MealUiState.Success -> items(mealState.meals, key = { it.id }) { meal ->
+                        val displayed = meal.copy(isFavorite = meal.id in favoriteIds)
+                        RecipeCard(
+                            recipe = displayed,
+                            onClick = { onRecipeClick(meal.id) },
+                            onFavoriteClick = { onFavoriteClick(displayed) }
+                        )
+                    }
+                }
+            } else {
+                item { Text("Cócteles para ti", style = MaterialTheme.typography.titleLarge) }
+                items(cocktailMocks, key = { it.id }) { cocktail ->
+                    val displayed = cocktail.copy(isFavorite = cocktail.id in favoriteIds)
+                    RecipeCard(
+                        recipe = displayed,
+                        onClick = { onRecipeClick(cocktail.id) },
+                        onFavoriteClick = { onFavoriteClick(displayed) }
+                    )
+                }
             }
         }
     }

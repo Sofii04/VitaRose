@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +23,31 @@ import androidx.compose.ui.unit.dp
 import com.example.vitarose.ui.components.VitaRoseTopBar
 import com.example.vitarose.ui.model.RecipeUiModel
 import com.example.vitarose.ui.theme.ButtonShape
+
+@Composable
+fun DetailLoadingScreen(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        VitaRoseTopBar("Detalle", onBack = onBack)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+fun DetailErrorScreen(message: String, onBack: () -> Unit, onRetry: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        VitaRoseTopBar("Detalle", onBack = onBack)
+        Column(
+            Modifier.fillMaxSize().padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) { Text("Reintentar") }
+        }
+    }
+}
 
 /** Detalle temporal desacoplado de red y persistencia; recibe el modelo resuelto por navegación. */
 @Composable
