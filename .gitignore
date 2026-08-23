@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Production signing files and local credentials must never be versioned.
+*.jks
+*.keystore
+/keystore.properties
+/signing.properties
+/credentials.properties
