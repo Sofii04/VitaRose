@@ -29,7 +29,7 @@ fun FavoritesScreen(
     selectedFilter: FavoritesFilter,
     onFilterChange: (FavoritesFilter) -> Unit,
     onRemoveFavorite: (RecipeUiModel) -> Unit,
-    onRecipeClick: (String) -> Unit
+    onRecipeClick: (com.example.vitarose.ui.model.RecipeType, String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -66,7 +66,7 @@ fun FavoritesScreen(
             items(favorites, key = { it.id }) { recipe ->
                 RecipeCard(
                     recipe = recipe,
-                    onClick = { onRecipeClick(recipe.id) },
+                    onClick = { onRecipeClick(recipe.type, recipe.id) },
                     onFavoriteClick = { onRemoveFavorite(recipe) }
                 )
             }

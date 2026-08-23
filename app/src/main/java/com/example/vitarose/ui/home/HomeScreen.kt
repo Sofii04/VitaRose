@@ -30,11 +30,11 @@ import com.example.vitarose.ui.components.CategoryChip
 import com.example.vitarose.ui.components.RecipeCard
 import com.example.vitarose.ui.components.VitaRoseSearchBar
 import com.example.vitarose.ui.components.VitaRoseTopBar
-import com.example.vitarose.ui.model.MockRecipes
 import com.example.vitarose.ui.model.RecipeType
 import com.example.vitarose.ui.model.RecipeUiModel
 
 private val mealCategories = listOf("Breakfast", "Chicken", "Seafood", "Vegetarian", "Dessert")
+private val cocktailCategories = listOf("Ordinary Drink", "Cocktail", "Shake", "Other / Unknown", "Coffee / Tea")
 
 /** Combina comidas remotas con cócteles mock sin mezclar responsabilidades de datos. */
 @Composable
@@ -42,22 +42,23 @@ fun HomeScreen(
     initialSection: ContentSection,
     mealState: MealUiState,
     selectedMealCategory: String,
-    favoriteIds: Set<String>,
+    cocktailState: CocktailUiState,
+    selectedCocktailCategory: String,
+    favoriteKeys: Set<String>,
     onMealSearch: (String) -> Unit,
     onMealCategorySelected: (String) -> Unit,
     onRetryMeals: () -> Unit,
+    onCocktailSearch: (String) -> Unit,
+    onCocktailCategorySelected: (String) -> Unit,
+    onRetryCocktails: () -> Unit,
     onSectionSelected: (ContentSection) -> Unit,
     onFavoriteClick: (RecipeUiModel) -> Unit,
-    onRecipeClick: (String) -> Unit
+    onRecipeClick: (RecipeType, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedType by rememberSaveable(initialSection) {
         mutableStateOf(if (initialSection == ContentSection.COCKTAILS) RecipeType.COCKTAIL else RecipeType.FOOD)
     }
-    val cocktailMocks = MockRecipes.filter {
-        it.type == RecipeType.COCKTAIL && it.name.contains(query, ignoreCase = true)
-    }
-
     Column(modifier = Modifier.fillMaxSize()) {
         VitaRoseTopBar("VitaRosé", "Sabores delicados para momentos especiales")
         LazyColumn(
@@ -68,7 +69,10 @@ fun HomeScreen(
                 VitaRoseSearchBar(
                     query = query,
                     onQueryChange = { query = it },
-                    onSearch = { if (selectedType == RecipeType.FOOD) onMealSearch(query) }
+                    onSearch = {
+                        if (selectedType == RecipeType.FOOD) onMealSearch(query)
+                        else onCocktailSearch(query)
+                    }
                 )
             }
             item {
@@ -113,23 +117,51 @@ fun HomeScreen(
                         }
                     }
                     is MealUiState.Success -> items(mealState.meals, key = { it.id }) { meal ->
-                        val displayed = meal.copy(isFavorite = meal.id in favoriteIds)
+                        val displayed = meal.copy(isFavorite = "${meal.type.name}:${meal.id}" in favoriteKeys)
                         RecipeCard(
                             recipe = displayed,
-                            onClick = { onRecipeClick(meal.id) },
+                            onClick = { onRecipeClick(RecipeType.FOOD, meal.id) },
                             onFavoriteClick = { onFavoriteClick(displayed) }
                         )
                     }
                 }
             } else {
+                item { Text("Categorías", style = MaterialTheme.typography.titleLarge) }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(cocktailCategories) { category ->
+                            CategoryChip(category, selectedCocktailCategory == category) {
+                                query = ""
+                                onCocktailCategorySelected(category)
+                            }
+                        }
+                    }
+                }
                 item { Text("Cócteles para ti", style = MaterialTheme.typography.titleLarge) }
-                items(cocktailMocks, key = { it.id }) { cocktail ->
-                    val displayed = cocktail.copy(isFavorite = cocktail.id in favoriteIds)
-                    RecipeCard(
-                        recipe = displayed,
-                        onClick = { onRecipeClick(cocktail.id) },
-                        onFavoriteClick = { onFavoriteClick(displayed) }
-                    )
+                when (cocktailState) {
+                    CocktailUiState.Loading -> item {
+                        Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    is CocktailUiState.Error -> item {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 30.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(cocktailState.message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = onRetryCocktails) { Text("Reintentar") }
+                        }
+                    }
+                    is CocktailUiState.Success -> items(cocktailState.cocktails, key = { it.id }) { cocktail ->
+                        val displayed = cocktail.copy(isFavorite = "${cocktail.type.name}:${cocktail.id}" in favoriteKeys)
+                        RecipeCard(
+                            recipe = displayed,
+                            onClick = { onRecipeClick(RecipeType.COCKTAIL, cocktail.id) },
+                            onFavoriteClick = { onFavoriteClick(displayed) }
+                        )
+                    }
                 }
             }
         }

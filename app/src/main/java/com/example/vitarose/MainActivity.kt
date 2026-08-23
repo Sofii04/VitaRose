@@ -18,6 +18,7 @@ import com.example.vitarose.ui.theme.VitaRoseTheme
 import com.example.vitarose.data.remote.RetrofitProvider
 import com.example.vitarose.data.repository.MealRepository
 import com.example.vitarose.ui.home.HomeViewModel
+import com.example.vitarose.data.repository.CocktailRepository
 
 class MainActivity : ComponentActivity() {
     private val settingsViewModel: SettingsViewModel by viewModels {
@@ -31,7 +32,10 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val homeViewModel: HomeViewModel by viewModels {
-        HomeViewModel.Factory(MealRepository(RetrofitProvider.mealApiService))
+        HomeViewModel.Factory(
+            MealRepository(RetrofitProvider.mealApiService),
+            CocktailRepository(RetrofitProvider.cocktailApiService)
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

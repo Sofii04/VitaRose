@@ -24,20 +24,21 @@ import com.example.vitarose.ui.detail.DetailErrorScreen
 import com.example.vitarose.ui.detail.DetailLoadingScreen
 import com.example.vitarose.ui.favorites.FavoritesScreen
 import com.example.vitarose.ui.home.HomeScreen
-import com.example.vitarose.ui.model.MockRecipes
+import com.example.vitarose.ui.model.RecipeType
 import com.example.vitarose.ui.settings.SettingsScreen
 import com.example.vitarose.data.preferences.UserPreferences
 import com.example.vitarose.ui.settings.SettingsViewModel
 import com.example.vitarose.ui.favorites.FavoritesViewModel
 import com.example.vitarose.ui.home.HomeViewModel
 import com.example.vitarose.ui.home.MealDetailUiState
+import com.example.vitarose.ui.home.CocktailDetailUiState
 
 object Routes {
     const val HOME = "home"
     const val FAVORITES = "favorites"
     const val SETTINGS = "settings"
-    const val DETAIL = "detail/{recipeId}"
-    fun detail(recipeId: String) = "detail/$recipeId"
+    const val DETAIL = "detail/{recipeType}/{recipeId}"
+    fun detail(type: RecipeType, recipeId: String) = "detail/${type.name}/$recipeId"
 }
 
 private data class BottomDestination(val route: String, val label: String, val symbol: String)
@@ -61,9 +62,12 @@ fun VitaRoseApp(
     val filteredFavorites by favoritesViewModel.favorites.collectAsState()
     val selectedFilter by favoritesViewModel.selectedFilter.collectAsState()
     val mealState by homeViewModel.mealState.collectAsState()
-    val mealDetailState by homeViewModel.detailState.collectAsState()
-    val selectedMealCategory by homeViewModel.selectedCategory.collectAsState()
-    val favoriteIds = allFavorites.mapTo(mutableSetOf()) { it.id }
+    val mealDetailState by homeViewModel.mealDetailState.collectAsState()
+    val selectedMealCategory by homeViewModel.selectedMealCategory.collectAsState()
+    val cocktailState by homeViewModel.cocktailState.collectAsState()
+    val cocktailDetailState by homeViewModel.cocktailDetailState.collectAsState()
+    val selectedCocktailCategory by homeViewModel.selectedCocktailCategory.collectAsState()
+    val favoriteKeys = allFavorites.mapTo(mutableSetOf()) { "${it.type.name}:${it.id}" }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = bottomDestinations.any { it.route == currentRoute }
@@ -102,13 +106,18 @@ fun VitaRoseApp(
                     initialSection = initialSection,
                     mealState = mealState,
                     selectedMealCategory = selectedMealCategory,
-                    favoriteIds = favoriteIds,
+                    cocktailState = cocktailState,
+                    selectedCocktailCategory = selectedCocktailCategory,
+                    favoriteKeys = favoriteKeys,
                     onMealSearch = homeViewModel::searchMeals,
-                    onMealCategorySelected = homeViewModel::selectCategory,
-                    onRetryMeals = homeViewModel::retry,
+                    onMealCategorySelected = homeViewModel::selectMealCategory,
+                    onRetryMeals = homeViewModel::retryMeals,
+                    onCocktailSearch = homeViewModel::searchCocktails,
+                    onCocktailCategorySelected = homeViewModel::selectCocktailCategory,
+                    onRetryCocktails = homeViewModel::retryCocktails,
                     onSectionSelected = settingsViewModel::selectHomeSection,
                     onFavoriteClick = favoritesViewModel::toggle,
-                    onRecipeClick = { navController.navigate(Routes.detail(it)) }
+                    onRecipeClick = { type, id -> navController.navigate(Routes.detail(type, id)) }
                 )
             }
             composable(Routes.FAVORITES) {
@@ -117,7 +126,7 @@ fun VitaRoseApp(
                     selectedFilter = selectedFilter,
                     onFilterChange = favoritesViewModel::setFilter,
                     onRemoveFavorite = favoritesViewModel::remove,
-                    onRecipeClick = { navController.navigate(Routes.detail(it)) }
+                    onRecipeClick = { type, id -> navController.navigate(Routes.detail(type, id)) }
                 )
             }
             composable(Routes.SETTINGS) {
@@ -130,11 +139,15 @@ fun VitaRoseApp(
             }
             composable(
                 route = Routes.DETAIL,
-                arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+                arguments = listOf(
+                    navArgument("recipeType") { type = NavType.StringType },
+                    navArgument("recipeId") { type = NavType.StringType }
+                )
             ) { entry ->
                 val recipeId = entry.arguments?.getString("recipeId")
-                val isRemoteMeal = recipeId?.all(Char::isDigit) == true
-                if (isRemoteMeal) {
+                val recipeType = entry.arguments?.getString("recipeType")
+                    ?.let { value -> RecipeType.entries.firstOrNull { it.name == value } }
+                if (recipeId != null && recipeType == RecipeType.FOOD) {
                     LaunchedEffect(recipeId) { homeViewModel.loadMealDetail(recipeId) }
                     when (val state = mealDetailState) {
                         MealDetailUiState.Idle, MealDetailUiState.Loading ->
@@ -145,7 +158,7 @@ fun VitaRoseApp(
                             onRetry = { homeViewModel.loadMealDetail(recipeId) }
                         )
                         is MealDetailUiState.Success -> {
-                            val recipe = state.meal.copy(isFavorite = recipeId in favoriteIds)
+                            val recipe = state.meal.copy(isFavorite = "${RecipeType.FOOD.name}:$recipeId" in favoriteKeys)
                             DetailScreen(
                                 recipe = recipe,
                                 onBack = navController::popBackStack,
@@ -153,16 +166,26 @@ fun VitaRoseApp(
                             )
                         }
                     }
-                } else {
-                    val sourceRecipe = MockRecipes.firstOrNull { it.id == recipeId }
-                        ?: allFavorites.firstOrNull { it.id == recipeId }
-                    val recipe = sourceRecipe?.copy(isFavorite = recipeId in favoriteIds)
-                    if (recipe != null) {
-                        DetailScreen(
-                            recipe = recipe,
+                } else if (recipeId != null && recipeType == RecipeType.COCKTAIL) {
+                    LaunchedEffect(recipeId) { homeViewModel.loadCocktailDetail(recipeId) }
+                    when (val state = cocktailDetailState) {
+                        CocktailDetailUiState.Idle, CocktailDetailUiState.Loading ->
+                            DetailLoadingScreen(onBack = navController::popBackStack)
+                        is CocktailDetailUiState.Error -> DetailErrorScreen(
+                            message = state.message,
                             onBack = navController::popBackStack,
-                            onFavoriteClick = { favoritesViewModel.toggle(recipe) }
+                            onRetry = { homeViewModel.loadCocktailDetail(recipeId) }
                         )
+                        is CocktailDetailUiState.Success -> {
+                            val recipe = state.cocktail.copy(
+                                isFavorite = "${RecipeType.COCKTAIL.name}:$recipeId" in favoriteKeys
+                            )
+                            DetailScreen(
+                                recipe = recipe,
+                                onBack = navController::popBackStack,
+                                onFavoriteClick = { favoritesViewModel.toggle(recipe) }
+                            )
+                        }
                     }
                 }
             }
