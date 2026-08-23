@@ -15,8 +15,8 @@ interface FavoriteRecipeDao {
     @Query("SELECT * FROM favorite_recipes ORDER BY name")
     fun observeAll(): Flow<List<FavoriteRecipeEntity>>
 
-    @Query("SELECT * FROM favorite_recipes WHERE id = :id LIMIT 1")
-    suspend fun findById(id: String): FavoriteRecipeEntity?
+    @Query("SELECT * FROM favorite_recipes WHERE (id = :storageId OR id = :legacyId) AND type = :type LIMIT 1")
+    suspend fun findByIdentity(storageId: String, legacyId: String, type: String): FavoriteRecipeEntity?
 
     @Upsert
     suspend fun upsert(recipe: FavoriteRecipeEntity)
@@ -24,6 +24,6 @@ interface FavoriteRecipeDao {
     @Delete
     suspend fun delete(recipe: FavoriteRecipeEntity)
 
-    @Query("SELECT EXISTS(SELECT 1 FROM favorite_recipes WHERE id = :id)")
-    fun observeIsFavorite(id: String): Flow<Boolean>
+    @Query("SELECT EXISTS(SELECT 1 FROM favorite_recipes WHERE (id = :storageId OR id = :legacyId) AND type = :type)")
+    fun observeIsFavorite(storageId: String, legacyId: String, type: String): Flow<Boolean>
 }

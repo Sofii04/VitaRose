@@ -36,7 +36,7 @@ import com.example.vitarose.ui.model.RecipeUiModel
 private val mealCategories = listOf("Breakfast", "Chicken", "Seafood", "Vegetarian", "Dessert")
 private val cocktailCategories = listOf("Ordinary Drink", "Cocktail", "Shake", "Other / Unknown", "Coffee / Tea")
 
-/** Combina comidas remotas con cócteles mock sin mezclar responsabilidades de datos. */
+/** Presenta comidas y cócteles remotos manteniendo separados sus filtros y búsquedas. */
 @Composable
 fun HomeScreen(
     initialSection: ContentSection,
@@ -55,7 +55,8 @@ fun HomeScreen(
     onFavoriteClick: (RecipeUiModel) -> Unit,
     onRecipeClick: (RecipeType, String) -> Unit
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var mealQuery by rememberSaveable { mutableStateOf("") }
+    var cocktailQuery by rememberSaveable { mutableStateOf("") }
     var selectedType by rememberSaveable(initialSection) {
         mutableStateOf(if (initialSection == ContentSection.COCKTAILS) RecipeType.COCKTAIL else RecipeType.FOOD)
     }
@@ -67,11 +68,13 @@ fun HomeScreen(
         ) {
             item {
                 VitaRoseSearchBar(
-                    query = query,
-                    onQueryChange = { query = it },
+                    query = if (selectedType == RecipeType.FOOD) mealQuery else cocktailQuery,
+                    onQueryChange = { value ->
+                        if (selectedType == RecipeType.FOOD) mealQuery = value else cocktailQuery = value
+                    },
                     onSearch = {
-                        if (selectedType == RecipeType.FOOD) onMealSearch(query)
-                        else onCocktailSearch(query)
+                        if (selectedType == RecipeType.FOOD) onMealSearch(mealQuery)
+                        else onCocktailSearch(cocktailQuery)
                     }
                 )
             }
@@ -93,7 +96,7 @@ fun HomeScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(mealCategories) { category ->
                             CategoryChip(category, selectedMealCategory == category) {
-                                query = ""
+                                mealQuery = ""
                                 onMealCategorySelected(category)
                             }
                         }
@@ -131,7 +134,7 @@ fun HomeScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(cocktailCategories) { category ->
                             CategoryChip(category, selectedCocktailCategory == category) {
-                                query = ""
+                                cocktailQuery = ""
                                 onCocktailCategorySelected(category)
                             }
                         }

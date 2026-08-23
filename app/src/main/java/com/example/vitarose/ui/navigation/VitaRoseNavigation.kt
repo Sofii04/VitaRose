@@ -158,12 +158,14 @@ fun VitaRoseApp(
                             onRetry = { homeViewModel.loadMealDetail(recipeId) }
                         )
                         is MealDetailUiState.Success -> {
-                            val recipe = state.meal.copy(isFavorite = "${RecipeType.FOOD.name}:$recipeId" in favoriteKeys)
-                            DetailScreen(
-                                recipe = recipe,
-                                onBack = navController::popBackStack,
-                                onFavoriteClick = { favoritesViewModel.toggle(recipe) }
-                            )
+                            if (state.meal.id == recipeId) {
+                                val recipe = state.meal.copy(isFavorite = "${RecipeType.FOOD.name}:$recipeId" in favoriteKeys)
+                                DetailScreen(
+                                    recipe = recipe,
+                                    onBack = navController::popBackStack,
+                                    onFavoriteClick = { favoritesViewModel.toggle(recipe) }
+                                )
+                            } else DetailLoadingScreen(onBack = navController::popBackStack)
                         }
                     }
                 } else if (recipeId != null && recipeType == RecipeType.COCKTAIL) {
@@ -177,14 +179,16 @@ fun VitaRoseApp(
                             onRetry = { homeViewModel.loadCocktailDetail(recipeId) }
                         )
                         is CocktailDetailUiState.Success -> {
-                            val recipe = state.cocktail.copy(
-                                isFavorite = "${RecipeType.COCKTAIL.name}:$recipeId" in favoriteKeys
-                            )
-                            DetailScreen(
-                                recipe = recipe,
-                                onBack = navController::popBackStack,
-                                onFavoriteClick = { favoritesViewModel.toggle(recipe) }
-                            )
+                            if (state.cocktail.id == recipeId) {
+                                val recipe = state.cocktail.copy(
+                                    isFavorite = "${RecipeType.COCKTAIL.name}:$recipeId" in favoriteKeys
+                                )
+                                DetailScreen(
+                                    recipe = recipe,
+                                    onBack = navController::popBackStack,
+                                    onFavoriteClick = { favoritesViewModel.toggle(recipe) }
+                                )
+                            } else DetailLoadingScreen(onBack = navController::popBackStack)
                         }
                     }
                 }

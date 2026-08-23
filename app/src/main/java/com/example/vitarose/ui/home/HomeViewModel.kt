@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 
 sealed interface MealUiState {
     data object Loading : MealUiState
@@ -62,6 +64,10 @@ class HomeViewModel(
 
     private var lastMealSearch: String? = null
     private var lastCocktailSearch: String? = null
+    private var mealListJob: Job? = null
+    private var cocktailListJob: Job? = null
+    private var mealDetailJob: Job? = null
+    private var cocktailDetailJob: Job? = null
 
     init {
         selectMealCategory(DEFAULT_MEAL_CATEGORY)
@@ -104,34 +110,52 @@ class HomeViewModel(
         lastCocktailSearch?.let(::searchCocktails) ?: selectCocktailCategory(_selectedCocktailCategory.value)
     }
 
-    fun loadMealDetail(id: String) = viewModelScope.launch {
+    fun loadMealDetail(id: String) {
         _mealDetailState.value = MealDetailUiState.Loading
-        _mealDetailState.value = try {
-            MealDetailUiState.Success(mealRepository.getMealById(id))
-        } catch (error: Exception) {
-            MealDetailUiState.Error(error.toFriendlyMessage())
+        mealDetailJob?.cancel()
+        mealDetailJob = viewModelScope.launch {
+            _mealDetailState.value = try {
+                MealDetailUiState.Success(mealRepository.getMealById(id))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                MealDetailUiState.Error(error.toFriendlyMessage())
+            }
         }
     }
 
-    fun loadCocktailDetail(id: String) = viewModelScope.launch {
+    fun loadCocktailDetail(id: String) {
         _cocktailDetailState.value = CocktailDetailUiState.Loading
-        _cocktailDetailState.value = try {
-            CocktailDetailUiState.Success(cocktailRepository.getCocktailById(id))
-        } catch (error: Exception) {
-            CocktailDetailUiState.Error(error.toFriendlyMessage())
+        cocktailDetailJob?.cancel()
+        cocktailDetailJob = viewModelScope.launch {
+            _cocktailDetailState.value = try {
+                CocktailDetailUiState.Success(cocktailRepository.getCocktailById(id))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                CocktailDetailUiState.Error(error.toFriendlyMessage())
+            }
         }
     }
 
-    private fun loadMeals(request: suspend () -> List<RecipeUiModel>) = viewModelScope.launch {
-        _mealState.value = MealUiState.Loading
-        _mealState.value = try { MealUiState.Success(request()) }
-        catch (error: Exception) { MealUiState.Error(error.toFriendlyMessage()) }
+    private fun loadMeals(request: suspend () -> List<RecipeUiModel>) {
+        mealListJob?.cancel()
+        mealListJob = viewModelScope.launch {
+            _mealState.value = MealUiState.Loading
+            _mealState.value = try { MealUiState.Success(request()) }
+            catch (error: CancellationException) { throw error }
+            catch (error: Exception) { MealUiState.Error(error.toFriendlyMessage()) }
+        }
     }
 
-    private fun loadCocktails(request: suspend () -> List<RecipeUiModel>) = viewModelScope.launch {
-        _cocktailState.value = CocktailUiState.Loading
-        _cocktailState.value = try { CocktailUiState.Success(request()) }
-        catch (error: Exception) { CocktailUiState.Error(error.toFriendlyMessage()) }
+    private fun loadCocktails(request: suspend () -> List<RecipeUiModel>) {
+        cocktailListJob?.cancel()
+        cocktailListJob = viewModelScope.launch {
+            _cocktailState.value = CocktailUiState.Loading
+            _cocktailState.value = try { CocktailUiState.Success(request()) }
+            catch (error: CancellationException) { throw error }
+            catch (error: Exception) { CocktailUiState.Error(error.toFriendlyMessage()) }
+        }
     }
 
     private fun Exception.toFriendlyMessage(): String = when (this) {

@@ -25,7 +25,7 @@ class FavoritesViewModel(private val repository: FavoritesRepository) : ViewMode
         emptyList()
     )
 
-    val favorites: StateFlow<List<RecipeUiModel>> = combine(repository.favorites, filter) { recipes, selected ->
+    val favorites: StateFlow<List<RecipeUiModel>> = combine(allFavorites, filter) { recipes, selected ->
         recipes.filter { recipe ->
             when (selected) {
                 FavoritesFilter.ALL -> true
