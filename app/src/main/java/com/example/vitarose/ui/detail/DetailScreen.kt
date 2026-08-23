@@ -54,8 +54,7 @@ fun DetailErrorScreen(message: String, onBack: () -> Unit, onRetry: () -> Unit) 
 fun DetailScreen(
     recipe: RecipeUiModel,
     onBack: () -> Unit,
-    onFavoriteClick: () -> Unit,
-    onTakePhoto: () -> Unit = {}
+    onFavoriteClick: () -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         VitaRoseTopBar(recipe.name, onBack = onBack)
@@ -81,9 +80,7 @@ fun DetailScreen(
                 }
             }
             item {
-                Button(onClick = onTakePhoto, modifier = Modifier.fillMaxWidth(), shape = ButtonShape) {
-                    Text("Fotografiar mi preparación")
-                }
+                PreparationCameraSection(recipeName = recipe.name)
             }
         }
     }
