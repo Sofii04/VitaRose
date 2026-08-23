@@ -1,6 +1,5 @@
 package com.example.vitarose.ui.detail
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.vitarose.ui.components.VitaRoseTopBar
+import com.example.vitarose.ui.components.VitaRoseRemoteImage
 import com.example.vitarose.ui.model.RecipeUiModel
 import com.example.vitarose.ui.theme.ButtonShape
 
@@ -61,10 +61,11 @@ fun DetailScreen(
         VitaRoseTopBar(recipe.name, onBack = onBack)
         LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             item {
-                Box(
-                    Modifier.fillMaxWidth().height(220.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large),
-                    contentAlignment = Alignment.Center
-                ) { Text(recipe.name.take(1), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary) }
+                VitaRoseRemoteImage(
+                    imageUrl = recipe.image,
+                    contentDescription = "Imagen de ${recipe.name}",
+                    modifier = Modifier.fillMaxWidth().height(270.dp)
+                )
             }
             item {
                 Text(recipe.name, style = MaterialTheme.typography.headlineMedium)
