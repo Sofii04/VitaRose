@@ -22,6 +22,8 @@ import com.example.vitarose.ui.favorites.FavoritesScreen
 import com.example.vitarose.ui.home.HomeScreen
 import com.example.vitarose.ui.model.MockRecipes
 import com.example.vitarose.ui.settings.SettingsScreen
+import com.example.vitarose.data.preferences.UserPreferences
+import com.example.vitarose.ui.settings.SettingsViewModel
 
 object Routes {
     const val HOME = "home"
@@ -41,7 +43,11 @@ private val bottomDestinations = listOf(
 
 /** Centraliza el grafo y mantiene Detail fuera de la navegación inferior. */
 @Composable
-fun VitaRoseApp(navController: NavHostController = rememberNavController()) {
+fun VitaRoseApp(
+    preferences: UserPreferences,
+    settingsViewModel: SettingsViewModel,
+    navController: NavHostController = rememberNavController()
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = bottomDestinations.any { it.route == currentRoute }
@@ -70,9 +76,27 @@ fun VitaRoseApp(navController: NavHostController = rememberNavController()) {
         }
     ) { innerPadding ->
         NavHost(navController, startDestination = Routes.HOME, modifier = Modifier.padding(innerPadding)) {
-            composable(Routes.HOME) { HomeScreen { navController.navigate(Routes.detail(it)) } }
+            composable(Routes.HOME) {
+                val initialSection = if (preferences.rememberLastSection) {
+                    preferences.lastSection
+                } else {
+                    preferences.defaultSection
+                }
+                HomeScreen(
+                    initialSection = initialSection,
+                    onSectionSelected = settingsViewModel::selectHomeSection,
+                    onRecipeClick = { navController.navigate(Routes.detail(it)) }
+                )
+            }
             composable(Routes.FAVORITES) { FavoritesScreen { navController.navigate(Routes.detail(it)) } }
-            composable(Routes.SETTINGS) { SettingsScreen() }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    preferences = preferences,
+                    onDarkModeChange = settingsViewModel::setDarkMode,
+                    onDefaultSectionChange = settingsViewModel::setDefaultSection,
+                    onRememberLastSectionChange = settingsViewModel::setRememberLastSection
+                )
+            }
             composable(
                 route = Routes.DETAIL,
                 arguments = listOf(navArgument("recipeId") { type = NavType.StringType })

@@ -24,12 +24,20 @@ import com.example.vitarose.ui.components.VitaRoseSearchBar
 import com.example.vitarose.ui.components.VitaRoseTopBar
 import com.example.vitarose.ui.model.MockRecipes
 import com.example.vitarose.ui.model.RecipeType
+import com.example.vitarose.data.preferences.ContentSection
 
 /** Pantalla principal que filtra datos mock mediante estado local preservable. */
 @Composable
-fun HomeScreen(onRecipeClick: (String) -> Unit) {
+fun HomeScreen(
+    initialSection: ContentSection,
+    onSectionSelected: (ContentSection) -> Unit,
+    onRecipeClick: (String) -> Unit
+) {
     var query by rememberSaveable { mutableStateOf("") }
-    var selectedType by rememberSaveable { mutableStateOf(RecipeType.FOOD) }
+    // BOTH inicia en Comidas para conservar el diseño actual de dos tabs.
+    var selectedType by rememberSaveable(initialSection) {
+        mutableStateOf(if (initialSection == ContentSection.COCKTAILS) RecipeType.COCKTAIL else RecipeType.FOOD)
+    }
     var selectedCategory by rememberSaveable { mutableStateOf("Todas") }
     val categories = listOf("Todas", "Saludable", "Desayuno", "Refrescante")
     val recipes = MockRecipes.filter {
@@ -47,8 +55,16 @@ fun HomeScreen(onRecipeClick: (String) -> Unit) {
             item { VitaRoseSearchBar(query, onQueryChange = { query = it }) }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CategoryChip("Comidas", selectedType == RecipeType.FOOD) { selectedType = RecipeType.FOOD; selectedCategory = "Todas" }
-                    CategoryChip("Cócteles", selectedType == RecipeType.COCKTAIL) { selectedType = RecipeType.COCKTAIL; selectedCategory = "Todas" }
+                    CategoryChip("Comidas", selectedType == RecipeType.FOOD) {
+                        selectedType = RecipeType.FOOD
+                        selectedCategory = "Todas"
+                        onSectionSelected(ContentSection.MEALS)
+                    }
+                    CategoryChip("Cócteles", selectedType == RecipeType.COCKTAIL) {
+                        selectedType = RecipeType.COCKTAIL
+                        selectedCategory = "Todas"
+                        onSectionSelected(ContentSection.COCKTAILS)
+                    }
                 }
             }
             item { Text("Categorías", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp)) }
