@@ -76,6 +76,8 @@ Ambas integraciones emplean endpoints públicos y no requieren una API key.
 
 VitaRosé aplica MVVM y Repository Pattern:
 
+[Consultar el diagrama completo de arquitectura](docs/architecture.md).
+
 ```text
 Compose UI
     ↓
